@@ -832,30 +832,20 @@ function drawWebsite(images) {
   );
 
   // -----------------------------------------------
-  // Hero headline — live layout, type size and tracking
+  // Light pool behind the headline — the 3D type sits in front
+  // of this, so the glow reads as light reflected on the photo.
   // -----------------------------------------------
 
-  const titleLines = [
-    { text: 'BUILT RIGHT.', color: COLORS.white, top: 342 },
-    { text: 'FINISHED', color: COLORS.white, top: 463 },
-    { text: 'PRECISELY.', color: COLORS.red, top: 585 }
-  ];
+  const headlineLight = ctx.createRadialGradient(
+    430, 505, 40,
+    430, 505, 430
+  );
+  headlineLight.addColorStop(0, 'rgba(255, 228, 196, 0.26)');
+  headlineLight.addColorStop(0.42, 'rgba(255, 196, 156, 0.10)');
+  headlineLight.addColorStop(1, 'rgba(17, 17, 17, 0)');
 
-  for (const line of titleLines) {
-    const metrics = measureText(line.text, 147.2, 800, 'display', -8.096);
-    const baseline = line.top + metrics.actualBoundingBoxAscent;
-
-    drawText(
-      line.text,
-      64,
-      baseline,
-      147.2,
-      800,
-      line.color,
-      -8.096,
-      'display'
-    );
-  }
+  ctx.fillStyle = headlineLight;
+  ctx.fillRect(0, 240, 980, 540);
 
   // -----------------------------------------------
   // Hero aside
@@ -998,6 +988,11 @@ const BOARD_H = 9.4;
 const boardGroup = new THREE.Group();
 scene.add(boardGroup);
 
+// The page itself lives in its own group so it can drop into the frame
+// from above while the dark Swiss frame stays in place.
+const pageGroup = new THREE.Group();
+boardGroup.add(pageGroup);
+
 const websiteTexture = new THREE.CanvasTexture(canvas);
 websiteTexture.colorSpace = THREE.SRGBColorSpace;
 websiteTexture.anisotropy = Math.min(
@@ -1017,7 +1012,7 @@ const board = new THREE.Mesh(
 
 board.position.z = 0.12;
 board.castShadow = true;
-boardGroup.add(board);
+pageGroup.add(board);
 
 // Dark Swiss frame around the page.
 const backing = new THREE.Mesh(
@@ -1071,6 +1066,164 @@ glow.position.z = -0.7;
 boardGroup.add(glow);
 
 // ----------------------------------------------------
+// 3D HEADLINE — extruded type pasted over the hero photo
+// The flat headline is removed from the page canvas and rebuilt
+// as a lit, layered object so it sits on the image with real depth.
+// ----------------------------------------------------
+
+const HEADLINE_BOX = { x: 24, y: 312, width: 920, height: 416 };
+const HEADLINE_SCALE = 2;
+
+const headlineCanvas = document.createElement('canvas');
+headlineCanvas.width = HEADLINE_BOX.width * HEADLINE_SCALE;
+headlineCanvas.height = HEADLINE_BOX.height * HEADLINE_SCALE;
+
+const headlineCtx = headlineCanvas.getContext('2d');
+
+const headlineShadowCanvas = document.createElement('canvas');
+headlineShadowCanvas.width = headlineCanvas.width;
+headlineShadowCanvas.height = headlineCanvas.height;
+
+const headlineShadowCtx = headlineShadowCanvas.getContext('2d');
+
+function drawHeadline() {
+  const c = headlineCtx;
+
+  c.setTransform(1, 0, 0, 1, 0, 0);
+  c.clearRect(0, 0, headlineCanvas.width, headlineCanvas.height);
+
+  c.setTransform(
+    HEADLINE_SCALE, 0, 0, HEADLINE_SCALE,
+    -HEADLINE_BOX.x * HEADLINE_SCALE,
+    -HEADLINE_BOX.y * HEADLINE_SCALE
+  );
+
+  c.textAlign = 'left';
+  c.textBaseline = 'alphabetic';
+
+  const lines = [
+    { text: 'BUILT RIGHT.', color: COLORS.white, top: 342 },
+    { text: 'FINISHED', color: COLORS.white, top: 463 },
+    { text: 'PRECISELY.', color: COLORS.red, top: 585 }
+  ];
+
+  for (const line of lines) {
+    c.save();
+    c.font = `800 147.2px ${FONT_DISPLAY}`;
+    if ('letterSpacing' in c) c.letterSpacing = '-8.096px';
+
+    const metrics = c.measureText(line.text);
+    const baseline = line.top + metrics.actualBoundingBoxAscent;
+
+    c.fillStyle = line.color;
+    c.fillText(line.text, 64, baseline);
+    c.restore();
+  }
+
+  // Blurred silhouette used as the soft shadow cast onto the photo.
+  const s = headlineShadowCtx;
+
+  s.setTransform(1, 0, 0, 1, 0, 0);
+  s.clearRect(0, 0, headlineShadowCanvas.width, headlineShadowCanvas.height);
+
+  s.filter = 'blur(22px)';
+  s.drawImage(headlineCanvas, 0, 0);
+  s.filter = 'none';
+
+  s.globalCompositeOperation = 'source-in';
+  s.fillStyle = '#000000';
+  s.fillRect(0, 0, headlineShadowCanvas.width, headlineShadowCanvas.height);
+  s.globalCompositeOperation = 'source-over';
+}
+
+const headlineTexture = new THREE.CanvasTexture(headlineCanvas);
+headlineTexture.colorSpace = THREE.SRGBColorSpace;
+headlineTexture.anisotropy = Math.min(
+  renderer.capabilities.getMaxAnisotropy(),
+  8
+);
+
+const headlineShadowTexture = new THREE.CanvasTexture(headlineShadowCanvas);
+headlineShadowTexture.colorSpace = THREE.SRGBColorSpace;
+
+const headlineGeometry = new THREE.PlaneGeometry(
+  HEADLINE_BOX.width / 100,
+  HEADLINE_BOX.height / 100
+);
+
+const headlineCx =
+  (HEADLINE_BOX.x + HEADLINE_BOX.width / 2) / 100 - 8;
+const headlineCy =
+  4.7 - (HEADLINE_BOX.y + HEADLINE_BOX.height / 2) / 100;
+
+const headlineFace = new THREE.Mesh(
+  headlineGeometry,
+  new THREE.MeshBasicMaterial({
+    map: headlineTexture,
+    alphaTest: 0.35
+  })
+);
+
+headlineFace.position.set(headlineCx, headlineCy, 0.46);
+headlineFace.castShadow = true;
+pageGroup.add(headlineFace);
+
+// Stacked slices create the extruded side of the letters.
+const HEADLINE_DEPTH = 0.3;
+const HEADLINE_LAYERS = 16;
+
+const headlineSideMaterial = new THREE.MeshStandardMaterial({
+  map: headlineTexture,
+  color: '#333333',
+  roughness: 0.7,
+  metalness: 0.18,
+  alphaTest: 0.35
+});
+
+for (let i = 1; i <= HEADLINE_LAYERS; i++) {
+  const layer = new THREE.Mesh(
+    headlineGeometry,
+    headlineSideMaterial
+  );
+
+  layer.position.set(
+    headlineCx,
+    headlineCy,
+    0.46 - (i / HEADLINE_LAYERS) * HEADLINE_DEPTH
+  );
+
+  pageGroup.add(layer);
+}
+
+// Soft shadow pressed onto the photo.
+const headlineShadow = new THREE.Mesh(
+  headlineGeometry,
+  new THREE.MeshBasicMaterial({
+    map: headlineShadowTexture,
+    transparent: true,
+    opacity: 0.64,
+    depthWrite: false
+  })
+);
+
+headlineShadow.position.set(
+  headlineCx + 0.1,
+  headlineCy - 0.12,
+  0.13
+);
+
+pageGroup.add(headlineShadow);
+
+// Small warm light tucked behind the type so the extrusion catches it.
+const headlineLight = new THREE.PointLight('#ffe2c4', 22, 14, 2);
+headlineLight.position.set(
+  headlineCx + 2.4,
+  headlineCy + 2.6,
+  3.4
+);
+pageGroup.add(headlineLight);
+
+// ----------------------------------------------------
 // CAMERA AND CONTROLS
 // ----------------------------------------------------
 
@@ -1109,8 +1262,26 @@ const keyframes = [
   {
     time: 0,
     label: '01 / HEADLINE',
-    position: [-7.0, 2.4, 12.0],
-    target: [-3.6, -0.2, 0]
+    position: [-11.2, 0.6, 7.6],
+    target: [-8.4, 0.2, 0]
+  },
+  {
+    time: 0.8,
+    label: '01 / HEADLINE',
+    position: [-9.0, 1.2, 8.4],
+    target: [-6.8, 0.1, 0]
+  },
+  {
+    time: 1.25,
+    label: '01 / HEADLINE',
+    position: [-2.4, -7.0, 10.0],
+    target: [-2.0, -1.4, 0]
+  },
+  {
+    time: 3.4,
+    label: '01 / HEADLINE',
+    position: [-2.8, -6.1, 10.4],
+    target: [-2.3, -1.2, 0]
   },
   {
     time: 5,
@@ -1146,6 +1317,24 @@ const keyframes = [
 
 function smoothStep(t) {
   return t * t * (3 - 2 * t);
+}
+
+// The page drops into its frame from above after the camera
+// settles into the low introductory angle.
+const PAGE_SLIDE_DELAY = 0.55;
+const PAGE_SLIDE_DURATION = 2.3;
+const PAGE_SLIDE_DISTANCE = BOARD_H + 1.0;
+
+function updatePageSlide(time) {
+  const raw = THREE.MathUtils.clamp(
+    (time - PAGE_SLIDE_DELAY) / PAGE_SLIDE_DURATION,
+    0,
+    1
+  );
+
+  const eased = smoothStep(raw);
+  pageGroup.position.y = (1 - eased) * PAGE_SLIDE_DISTANCE;
+  glow.material.opacity = 0.12 + 0.38 * eased;
 }
 
 function getCameraState(time) {
@@ -1192,6 +1381,8 @@ function getCameraState(time) {
 function updateCamera(time) {
   const state = getCameraState(time);
 
+  updatePageSlide(time);
+
   camera.position.copy(state.position);
   camera.lookAt(state.target);
 
@@ -1205,6 +1396,7 @@ function updateCamera(time) {
 let timelineTime = reducedMotion ? 30 : 0;
 let isPlaying = !reducedMotion;
 let isOrbitMode = false;
+let introStarted = reducedMotion;
 
 function updatePlayUI() {
   playIcon.textContent = isPlaying ? '❚❚' : '▶';
@@ -1226,6 +1418,8 @@ function stopOrbit() {
 playButton.addEventListener('click', () => {
   if (isOrbitMode) stopOrbit();
 
+  introStarted = true;
+
   if (timelineTime >= TOTAL_DURATION) {
     timelineTime = 0;
   }
@@ -1237,6 +1431,7 @@ playButton.addEventListener('click', () => {
 replayButton.addEventListener('click', () => {
   stopOrbit();
 
+  introStarted = true;
   timelineTime = 0;
   isPlaying = true;
 
@@ -1272,6 +1467,7 @@ timelineScrub.addEventListener('click', event => {
 
   stopOrbit();
 
+  introStarted = true;
   timelineTime = ratio * TOTAL_DURATION;
   isPlaying = false;
 
@@ -1298,8 +1494,10 @@ window.addEventListener('resize', () => {
 
   finalDistance = getFinalDistance();
 
-  keyframes[4].position[2] = finalDistance * 1.06;
-  keyframes[5].position[2] = finalDistance * 1.03;
+  keyframes[keyframes.length - 2].position[2] =
+    finalDistance * 1.06;
+  keyframes[keyframes.length - 1].position[2] =
+    finalDistance * 1.03;
 
   if (!isOrbitMode) {
     syncTimelineUI(updateCamera(timelineTime));
@@ -1322,7 +1520,7 @@ function animate(now) {
 
   previousTime = now;
 
-  if (isPlaying && !isOrbitMode) {
+  if (isPlaying && !isOrbitMode && introStarted) {
     timelineTime += dt;
 
     if (timelineTime >= TOTAL_DURATION) {
@@ -1371,8 +1569,11 @@ async function boot() {
     loaderFill.style.width = '78%';
 
     drawWebsite({ hero });
+    drawHeadline();
 
     websiteTexture.needsUpdate = true;
+    headlineTexture.needsUpdate = true;
+    headlineShadowTexture.needsUpdate = true;
 
     loaderFill.style.width = '100%';
 
@@ -1383,6 +1584,10 @@ async function boot() {
 
     setTimeout(() => {
       loader.classList.add('hidden');
+
+      setTimeout(() => {
+        introStarted = true;
+      }, 700);
     }, 300);
 
   } catch (error) {
