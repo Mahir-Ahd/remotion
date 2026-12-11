@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Handwerk — Repairs, Renovation &amp; Interiors in London</title>
   <meta name="description" content="A hands-on studio for repairs, renovation and interiors across Greater London. Careful preparation, clear communication and a clean handover." />
-  <meta name="theme-color" content="#111111" />
-  <meta name="color-scheme" content="light" />
+  <meta name="theme-color" content="#08080a" />
+  <meta name="color-scheme" content="dark" />
   <link rel="icon" href="https://red-hand.pages.dev/favicon.svg" type="image/svg+xml" />
 
   <link rel="preconnect" href="https://red-hand.pages.dev" crossorigin />
@@ -60,8 +60,8 @@
       width: 100%;
       height: 100%;
       overflow: hidden;
-      background-color: var(--light-grey);
-      color: var(--ink);
+      background-color: #08080a;
+      color: var(--white);
       font-family: var(--font-body);
       font-weight: 420;
       -webkit-font-smoothing: antialiased;
@@ -89,7 +89,7 @@
       position: fixed;
       inset: 0;
       z-index: 50;
-      background: var(--white);
+      background: #08080a;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -114,7 +114,7 @@
       letter-spacing: 0.015em;
       text-transform: uppercase;
       line-height: 1;
-      color: var(--black);
+      color: var(--white);
     }
 
     .loader-mark {
@@ -129,13 +129,13 @@
       font-weight: 550;
       letter-spacing: 0.18em;
       text-transform: uppercase;
-      color: var(--ink-60);
+      color: var(--paper55);
     }
 
     .loader-bar-track {
       width: min(240px, 70vw);
       height: 2px;
-      background: rgba(17, 17, 17, 0.14);
+      background: rgba(255, 255, 255, 0.14);
       overflow: hidden;
     }
 
@@ -409,7 +409,7 @@ const timelineScrub = document.getElementById('timeline-scrub');
 // ----------------------------------------------------
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(COLORS.grey);
+scene.background = new THREE.Color('#08080a');
 
 const camera = new THREE.PerspectiveCamera(
   36,
@@ -433,17 +433,62 @@ renderer.setPixelRatio(
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.NoToneMapping;
 
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
 container.appendChild(renderer.domElement);
 
-scene.add(new THREE.AmbientLight('#ffffff', 1.1));
+// Dark studio stage: a warm key spot picks the page out of the black,
+// a cool fill keeps the frame edges readable, and a brand-red rim
+// washes the backdrop for depth.
+scene.add(new THREE.AmbientLight('#ffffff', 0.16));
 
-const keyLight = new THREE.DirectionalLight('#ffffff', 1.25);
-keyLight.position.set(-4, 8, 12);
-scene.add(keyLight);
+const keyLight = new THREE.SpotLight(
+  '#fff3e2',
+  950,
+  0,
+  Math.PI * 0.23,
+  0.65,
+  2
+);
+keyLight.position.set(7, 11, 13);
+keyLight.target.position.set(0, 0, 0);
+keyLight.castShadow = true;
+keyLight.shadow.mapSize.set(1024, 1024);
+keyLight.shadow.camera.near = 2;
+keyLight.shadow.camera.far = 48;
+keyLight.shadow.bias = -0.0003;
+keyLight.shadow.normalBias = 0.02;
+scene.add(keyLight, keyLight.target);
 
-const fillLight = new THREE.DirectionalLight('#ffffff', 0.35);
-fillLight.position.set(8, -3, 7);
+const fillLight = new THREE.DirectionalLight('#a9c6ff', 0.4);
+fillLight.position.set(-8, 3, 8);
 scene.add(fillLight);
+
+const rimLight = new THREE.SpotLight(
+  '#e32636',
+  900,
+  40,
+  Math.PI * 0.3,
+  0.9,
+  2
+);
+rimLight.position.set(-12, 6, 3);
+rimLight.target.position.set(0, 0, -2);
+scene.add(rimLight, rimLight.target);
+
+// Backdrop wall for the spotlight pool and the board's cast shadow.
+const backdrop = new THREE.Mesh(
+  new THREE.PlaneGeometry(90, 55),
+  new THREE.MeshStandardMaterial({
+    color: '#17171a',
+    roughness: 0.96,
+    metalness: 0
+  })
+);
+backdrop.position.z = -7;
+backdrop.receiveShadow = true;
+scene.add(backdrop);
 
 // ----------------------------------------------------
 // LOAD THE LIVE SITE'S HERO PHOTOGRAPHY
@@ -971,6 +1016,7 @@ const board = new THREE.Mesh(
 );
 
 board.position.z = 0.12;
+board.castShadow = true;
 boardGroup.add(board);
 
 // Dark Swiss frame around the page.
@@ -988,21 +1034,41 @@ const backing = new THREE.Mesh(
 );
 
 backing.position.z = 0;
+backing.castShadow = true;
 boardGroup.add(backing);
 
-// Soft shadow underneath the board.
-const shadow = new THREE.Mesh(
-  new THREE.PlaneGeometry(BOARD_W + 1.5, BOARD_H + 1.5),
+// Soft halo so the display separates from the dark stage.
+const glowCanvas = document.createElement('canvas');
+glowCanvas.width = 512;
+glowCanvas.height = 512;
+
+const glowCtx = glowCanvas.getContext('2d');
+const glowGradient = glowCtx.createRadialGradient(
+  256, 256, 40,
+  256, 256, 256
+);
+glowGradient.addColorStop(0, 'rgba(255, 255, 255, 0.22)');
+glowGradient.addColorStop(0.55, 'rgba(255, 255, 255, 0.05)');
+glowGradient.addColorStop(1, 'rgba(255, 255, 255, 0)');
+
+glowCtx.fillStyle = glowGradient;
+glowCtx.fillRect(0, 0, 512, 512);
+
+const glowTexture = new THREE.CanvasTexture(glowCanvas);
+
+const glow = new THREE.Mesh(
+  new THREE.PlaneGeometry(BOARD_W + 6.5, BOARD_H + 6.5),
   new THREE.MeshBasicMaterial({
-    color: '#111111',
+    map: glowTexture,
     transparent: true,
-    opacity: 0.12,
+    opacity: 0.5,
+    blending: THREE.AdditiveBlending,
     depthWrite: false
   })
 );
 
-shadow.position.z = -0.13;
-boardGroup.add(shadow);
+glow.position.z = -0.7;
+boardGroup.add(glow);
 
 // ----------------------------------------------------
 // CAMERA AND CONTROLS
@@ -1043,37 +1109,37 @@ const keyframes = [
   {
     time: 0,
     label: '01 / HEADLINE',
-    position: [-5.4, 1.0, 3.5],
-    target: [-3.4, -0.3, 0]
+    position: [-7.0, 2.4, 12.0],
+    target: [-3.6, -0.2, 0]
   },
   {
     time: 5,
     label: '02 / TYPOGRAPHY',
-    position: [-4.6, -0.7, 2.9],
-    target: [-3.2, -1.9, 0]
+    position: [-7.8, 0.7, 8.0],
+    target: [-3.66, -0.85, 0]
   },
   {
     time: 11,
     label: '03 / DETAIL',
-    position: [4.4, 0.2, 3.8],
-    target: [4.9, -0.7, 0]
+    position: [6.5, 0.8, 8.5],
+    target: [4.7, -0.6, 0]
   },
   {
     time: 17,
     label: '04 / WIDE REVEAL',
-    position: [2.2, 5.5, 9.5],
+    position: [5.5, 6.5, 20.0],
     target: [0, 0, 0]
   },
   {
     time: 22,
     label: '05 / HOMEPAGE',
-    position: [0, 0, finalDistance],
+    position: [2.4, 1.1, finalDistance * 1.06],
     target: [0, 0, 0]
   },
   {
     time: 30,
     label: '05 / HOMEPAGE',
-    position: [0, 0, finalDistance],
+    position: [1.2, 0.7, finalDistance * 1.03],
     target: [0, 0, 0]
   }
 ];
@@ -1232,8 +1298,8 @@ window.addEventListener('resize', () => {
 
   finalDistance = getFinalDistance();
 
-  keyframes[4].position[2] = finalDistance;
-  keyframes[5].position[2] = finalDistance;
+  keyframes[4].position[2] = finalDistance * 1.06;
+  keyframes[5].position[2] = finalDistance * 1.03;
 
   if (!isOrbitMode) {
     syncTimelineUI(updateCamera(timelineTime));
