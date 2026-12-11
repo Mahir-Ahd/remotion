@@ -1,0 +1,1331 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Handwerk — Repairs, Renovation &amp; Interiors in London</title>
+  <meta name="description" content="A hands-on studio for repairs, renovation and interiors across Greater London. Careful preparation, clear communication and a clean handover." />
+  <meta name="theme-color" content="#111111" />
+  <meta name="color-scheme" content="light" />
+  <link rel="icon" href="https://red-hand.pages.dev/favicon.svg" type="image/svg+xml" />
+
+  <link rel="preconnect" href="https://red-hand.pages.dev" crossorigin />
+
+  <style>
+    /* Real site typography — served by red-hand.pages.dev with CORS enabled */
+    @font-face {
+      font-family: "Inter Variable";
+      src: url("https://red-hand.pages.dev/fonts/inter-latin-variable.woff2") format("woff2-variations");
+      font-weight: 100 900;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    @font-face {
+      font-family: "Inter Tight Variable";
+      src: url("https://red-hand.pages.dev/fonts/inter-tight-latin-variable.woff2") format("woff2-variations");
+      font-weight: 100 900;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --swiss-red: #e32636;
+      --white: #ffffff;
+      --black: #111111;
+      --light-grey: #e8e8e8;
+      --red: var(--swiss-red);
+      --ink: var(--black);
+      --paper: var(--white);
+      --grey: var(--light-grey);
+      --ink-80: rgba(17, 17, 17, 0.8);
+      --ink-70: rgba(17, 17, 17, 0.7);
+      --ink-60: rgba(17, 17, 17, 0.6);
+      --ink-40: rgba(17, 17, 17, 0.4);
+      --line: rgba(17, 17, 17, 0.18);
+      --line-light: rgba(255, 255, 255, 0.2);
+      --paper-70: rgba(255, 255, 255, 0.7);
+      --paper-55: rgba(255, 255, 255, 0.55);
+      --font-body: "Inter Variable", "Helvetica Neue", Helvetica, Arial, sans-serif;
+      --font-display: "Inter Tight Variable", "Helvetica Neue", Helvetica, Arial, sans-serif;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--light-grey);
+      color: var(--ink);
+      font-family: var(--font-body);
+      font-weight: 420;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      user-select: none;
+    }
+
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      outline: none;
+    }
+
+    /* Loading screen — Swiss red, black and white */
+    #loader {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: var(--white);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 22px;
+      transition: opacity 0.7s cubic-bezier(0.16, 1, 0.3, 1), visibility 0.7s;
+    }
+
+    #loader.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .loader-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-family: var(--font-display);
+      font-size: 27px;
+      font-weight: 800;
+      letter-spacing: 0.015em;
+      text-transform: uppercase;
+      line-height: 1;
+      color: var(--black);
+    }
+
+    .loader-mark {
+      width: 10px;
+      height: 10px;
+      background: var(--red);
+      flex: none;
+    }
+
+    .loader-sub {
+      font-size: 10px;
+      font-weight: 550;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--ink-60);
+    }
+
+    .loader-bar-track {
+      width: min(240px, 70vw);
+      height: 2px;
+      background: rgba(17, 17, 17, 0.14);
+      overflow: hidden;
+    }
+
+    .loader-bar-fill {
+      width: 0%;
+      height: 100%;
+      background: var(--red);
+      transition: width 0.35s ease;
+    }
+
+    /* Director HUD, matched to the live site's buttons and rules */
+    .director-hud {
+      position: fixed;
+      bottom: 18px;
+      right: 20px;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px;
+      border-radius: 0;
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(17, 17, 17, 0.16);
+      box-shadow: 0 12px 30px rgba(17, 17, 17, 0.09);
+      transition: opacity 0.4s ease, transform 0.4s ease;
+    }
+
+    .hud-btn {
+      appearance: none;
+      border: 1px solid rgba(17, 17, 17, 0.18);
+      background: var(--white);
+      color: var(--black);
+      font-family: var(--font-body);
+      font-size: 10px;
+      font-weight: 650;
+      letter-spacing: 0.11em;
+      text-transform: uppercase;
+      padding: 9px 10px;
+      border-radius: 0;
+      line-height: 1;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+    }
+
+    .hud-btn:hover {
+      background: var(--black);
+      border-color: var(--black);
+      color: var(--white);
+    }
+
+    .hud-btn.active {
+      background: var(--red);
+      border-color: var(--red);
+      color: var(--white);
+    }
+
+    .scene-pill {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 0 9px;
+      font-size: 9px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--ink-60);
+      font-weight: 650;
+      white-space: nowrap;
+    }
+
+    .timeline-wrap {
+      position: relative;
+      width: 70px;
+      height: 3px;
+      background: rgba(17, 17, 17, 0.16);
+      border-radius: 0;
+      cursor: pointer;
+      overflow: hidden;
+    }
+
+    .timeline-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--red);
+      border-radius: 0;
+    }
+
+    #toast {
+      position: fixed;
+      top: 22px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-16px);
+      z-index: 30;
+      padding: 11px 18px;
+      border-radius: 0;
+      background: rgba(255, 255, 255, 0.96);
+      border: 1px solid rgba(17, 17, 17, 0.14);
+      border-left: 3px solid var(--red);
+      color: var(--black);
+      font-size: 12px;
+      letter-spacing: 0.02em;
+      box-shadow: 0 10px 28px rgba(17, 17, 17, 0.1);
+      opacity: 0;
+      pointer-events: none;
+      backdrop-filter: blur(12px);
+      transition: opacity 0.35s ease, transform 0.35s ease;
+    }
+
+    #toast.visible {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    @media (max-width: 680px) {
+      .director-hud {
+        left: 12px;
+        right: 12px;
+        bottom: 12px;
+        justify-content: space-between;
+        padding: 5px;
+        gap: 4px;
+      }
+
+      .scene-pill {
+        display: none;
+      }
+
+      .hud-btn {
+        padding: 8px 8px;
+        font-size: 9px;
+      }
+    }
+  </style>
+
+  <!-- Three.js r169 & addons -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://esm.sh/three@0.169.0",
+        "three/addons/": "https://esm.sh/three@0.169.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+
+  <!-- Semantic mirror of the live Handwerk homepage -->
+  <header class="sr-only">
+    <h1>Handwerk — Built right. Finished precisely.</h1>
+    <p>A hands-on studio for repairs, renovation and interiors across Greater London. Careful preparation, clear communication and a clean handover.</p>
+    <nav aria-label="Primary">
+      <a href="#services">Services</a>
+      <a href="#about">About</a>
+      <a href="#work">Work</a>
+      <a href="#process">Process</a>
+      <a href="#faq">FAQ</a>
+      <a href="#contact">Start a project</a>
+    </nav>
+    <p>London / Greater London — hello@handwerk.studio — +44 20 7946 0958</p>
+  </header>
+
+  <!-- Loading overlay -->
+  <div id="loader" role="status" aria-live="polite">
+    <div class="loader-brand"><span class="loader-mark" aria-hidden="true"></span>Handwerk</div>
+    <div class="loader-sub">Repairs / Renovation / Interiors</div>
+    <div class="loader-bar-track">
+      <div class="loader-bar-fill" id="loader-fill"></div>
+    </div>
+  </div>
+
+  <!-- Feedback toast -->
+  <div id="toast" role="status"></div>
+
+  <!-- WebGL viewport -->
+  <div id="canvas-container"></div>
+
+  <!-- Director controls -->
+  <div class="director-hud" aria-label="Cinematic playback controls">
+    <button class="hud-btn" id="btn-play-pause" type="button" title="Pause or resume">
+      <span id="play-icon">❚❚</span> <span id="play-label">Pause</span>
+    </button>
+    <button class="hud-btn" id="btn-replay" type="button" title="Replay the 30 second sequence">
+      ↺ Replay
+    </button>
+    <div class="scene-pill">
+      <span id="scene-label">01 / HEADLINE</span>
+      <div class="timeline-wrap" id="timeline-scrub" title="Click to scrub timeline">
+        <div class="timeline-fill" id="timeline-fill"></div>
+      </div>
+    </div>
+    <button class="hud-btn" id="btn-orbit" type="button" title="Toggle the free 3D orbit camera">
+      3D Orbit
+    </button>
+  </div>
+
+  <script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+// ----------------------------------------------------
+// HANDWERK — 3D PRESENTATION OF THE LIVE HOMEPAGE
+// Matched to https://red-hand.pages.dev/
+// ----------------------------------------------------
+
+const ASSETS = {
+  hero: 'https://red-hand.pages.dev/_astro/hero.Bp5aN0ld_1MvifG.webp'
+};
+
+const COLORS = {
+  red: '#e32636',
+  black: '#111111',
+  white: '#ffffff',
+  grey: '#e8e8e8',
+  paper70: 'rgba(255, 255, 255, 0.7)',
+  paper80: 'rgba(255, 255, 255, 0.8)',
+  paper55: 'rgba(255, 255, 255, 0.55)',
+  paper42: 'rgba(255, 255, 255, 0.42)',
+  lightLine: 'rgba(255, 255, 255, 0.2)',
+  rule: 'rgba(255, 255, 255, 0.12)'
+};
+
+const FONT_BODY =
+  '"Inter Variable", "Helvetica Neue", Helvetica, Arial, sans-serif';
+const FONT_DISPLAY =
+  '"Inter Tight Variable", "Helvetica Neue", Helvetica, Arial, sans-serif';
+
+const TOTAL_DURATION = 30;
+
+const isMobile = window.innerWidth < 768;
+const reducedMotion = window.matchMedia(
+  '(prefers-reduced-motion: reduce)'
+).matches;
+
+// ----------------------------------------------------
+// DOM
+// ----------------------------------------------------
+
+const container = document.getElementById('canvas-container');
+const loader = document.getElementById('loader');
+const loaderFill = document.getElementById('loader-fill');
+
+const playButton = document.getElementById('btn-play-pause');
+const replayButton = document.getElementById('btn-replay');
+const orbitButton = document.getElementById('btn-orbit');
+
+const playIcon = document.getElementById('play-icon');
+const playLabel = document.getElementById('play-label');
+
+const sceneLabel = document.getElementById('scene-label');
+const timelineFill = document.getElementById('timeline-fill');
+const timelineScrub = document.getElementById('timeline-scrub');
+
+// ----------------------------------------------------
+// THREE.JS SETUP
+// ----------------------------------------------------
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(COLORS.grey);
+
+const camera = new THREE.PerspectiveCamera(
+  36,
+  window.innerWidth / window.innerHeight,
+  0.1,
+  100
+);
+
+const renderer = new THREE.WebGLRenderer({
+  antialias: true,
+  alpha: false,
+  powerPreference: 'high-performance'
+});
+
+renderer.setSize(window.innerWidth, window.innerHeight);
+
+renderer.setPixelRatio(
+  Math.min(window.devicePixelRatio, isMobile ? 1.25 : 1.6)
+);
+
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.NoToneMapping;
+
+container.appendChild(renderer.domElement);
+
+scene.add(new THREE.AmbientLight('#ffffff', 1.1));
+
+const keyLight = new THREE.DirectionalLight('#ffffff', 1.25);
+keyLight.position.set(-4, 8, 12);
+scene.add(keyLight);
+
+const fillLight = new THREE.DirectionalLight('#ffffff', 0.35);
+fillLight.position.set(8, -3, 7);
+scene.add(fillLight);
+
+// ----------------------------------------------------
+// LOAD THE LIVE SITE'S HERO PHOTOGRAPHY
+// ----------------------------------------------------
+
+const imageLoader = new THREE.TextureLoader();
+imageLoader.setCrossOrigin('anonymous');
+
+function loadTexture(url) {
+  return new Promise(resolve => {
+    imageLoader.load(
+      url,
+      texture => {
+        texture.colorSpace = THREE.SRGBColorSpace;
+        texture.anisotropy = Math.min(
+          renderer.capabilities.getMaxAnisotropy(),
+          8
+        );
+        resolve(texture);
+      },
+      undefined,
+      () => resolve(null)
+    );
+  });
+}
+
+// ----------------------------------------------------
+// DRAW THE LIVE HOMEPAGE ON A HIGH-RES CANVAS
+// Design space: 1600 × 940 (the real site at 1600 × 940)
+// ----------------------------------------------------
+
+const DESIGN_W = 1600;
+const DESIGN_H = 940;
+const HERO_H = 827.2;
+
+const canvas = document.createElement('canvas');
+canvas.width = 2560;
+canvas.height = 1504;
+
+const ctx = canvas.getContext('2d', {
+  alpha: false
+});
+
+const SCALE = canvas.width / DESIGN_W;
+
+function setCanvasFont(size, weight, family) {
+  ctx.font = `${weight} ${size}px ${family === 'display' ? FONT_DISPLAY : FONT_BODY}`;
+}
+
+function drawText(
+  text,
+  x,
+  y,
+  size,
+  weight = 420,
+  color = COLORS.white,
+  spacing = 0,
+  family = 'body',
+  align = 'left'
+) {
+  ctx.save();
+  setCanvasFont(size, weight, family);
+  ctx.fillStyle = color;
+  ctx.textAlign = align;
+  ctx.textBaseline = 'alphabetic';
+
+  const supportsSpacing = 'letterSpacing' in ctx;
+
+  if (supportsSpacing) {
+    ctx.letterSpacing = `${spacing}px`;
+    ctx.fillText(text, x, y);
+  } else if (spacing !== 0) {
+    let cursor = x;
+    const chars = [...text];
+
+    if (align === 'right') {
+      let total = 0;
+      for (const char of chars) {
+        total += ctx.measureText(char).width + spacing;
+      }
+      cursor = x - total + spacing;
+    }
+
+    for (const char of chars) {
+      ctx.fillText(char, cursor, y);
+      cursor += ctx.measureText(char).width + spacing;
+    }
+  } else {
+    ctx.fillText(text, x, y);
+  }
+
+  ctx.restore();
+}
+
+function measureText(text, size, weight, family = 'body', spacing = 0) {
+  ctx.save();
+  setCanvasFont(size, weight, family);
+  if ('letterSpacing' in ctx) ctx.letterSpacing = `${spacing}px`;
+  const metrics = ctx.measureText(text);
+  ctx.restore();
+  return metrics;
+}
+
+function drawImageCover(image, x, y, width, height, posX = 0.5, posY = 0.5) {
+  if (!image || !image.image) return;
+
+  const img = image.image;
+
+  const scale = Math.max(
+    width / img.width,
+    height / img.height
+  );
+
+  const sw = width / scale;
+  const sh = height / scale;
+
+  const sx = (img.width - sw) * posX;
+  const sy = (img.height - sh) * posY;
+
+  ctx.drawImage(
+    img,
+    sx, sy, sw, sh,
+    x, y, width, height
+  );
+}
+
+function drawArrow(cx, cy, size, color = COLORS.white, lineWidth = 1.4) {
+  const s = size / 2;
+
+  ctx.save();
+  ctx.strokeStyle = color;
+  ctx.lineWidth = lineWidth;
+  ctx.lineCap = 'square';
+  ctx.lineJoin = 'miter';
+
+  ctx.beginPath();
+  // Real site path: M5 19 L19 5 / M9 5 H19 V15
+  ctx.moveTo(cx - s * 0.58, cy + s * 0.58);
+  ctx.lineTo(cx + s * 0.58, cy - s * 0.58);
+  ctx.moveTo(cx - s * 0.08, cy - s * 0.58);
+  ctx.lineTo(cx + s * 0.58, cy - s * 0.58);
+  ctx.lineTo(cx + s * 0.58, cy + s * 0.08);
+  ctx.stroke();
+
+  ctx.restore();
+}
+
+function drawButton(
+  x,
+  y,
+  width,
+  height,
+  label,
+  filled,
+  options = {}
+) {
+  const {
+    fontSize = 12.48,
+    paddingLeft = 22.4,
+    paddingRight = 19.2,
+    arrow = filled
+  } = options;
+
+  ctx.save();
+
+  if (filled) {
+    ctx.fillStyle = COLORS.red;
+    ctx.fillRect(x, y, width, height);
+    ctx.strokeStyle = COLORS.red;
+    ctx.lineWidth = 1;
+    ctx.strokeRect(x + 0.5, y + 0.5, width - 1, height - 1);
+  } else {
+    ctx.strokeStyle = COLORS.white;
+    ctx.lineWidth = 1;
+    ctx.strokeRect(x + 0.5, y + 0.5, width - 1, height - 1);
+  }
+
+  const baseline = y + height / 2 + 3.55;
+
+  drawText(
+    label.toUpperCase(),
+    x + paddingLeft,
+    baseline,
+    fontSize,
+    650,
+    COLORS.white,
+    1.3728
+  );
+
+  if (arrow) {
+    drawArrow(
+      x + width - paddingRight - 7,
+      y + height / 2,
+      14,
+      COLORS.white,
+      1.4
+    );
+  }
+
+  ctx.restore();
+}
+
+function drawWebsite(images) {
+  const W = DESIGN_W;
+  const H = DESIGN_H;
+
+  ctx.save();
+  ctx.setTransform(SCALE, 0, 0, SCALE, 0, 0);
+
+  // Black base, then the real full-bleed hero image.
+  ctx.fillStyle = COLORS.black;
+  ctx.fillRect(0, 0, W, H);
+
+  ctx.save();
+  ctx.filter = 'saturate(0.78) contrast(1.06)';
+  drawImageCover(images.hero, 0, 0, W, HERO_H, 0.56, 0.44);
+  ctx.restore();
+
+  // -----------------------------------------------
+  // Hero scrim — exact stack from the live stylesheet
+  // -----------------------------------------------
+
+  const horizontalScrim = ctx.createLinearGradient(0, 0, W, 0);
+  horizontalScrim.addColorStop(0, 'rgba(17, 17, 17, 0.941)');
+  horizontalScrim.addColorStop(0.34, 'rgba(17, 17, 17, 0.78)');
+  horizontalScrim.addColorStop(0.68, 'rgba(17, 17, 17, 0.302)');
+  horizontalScrim.addColorStop(1, 'rgba(17, 17, 17, 0.4)');
+  ctx.fillStyle = horizontalScrim;
+  ctx.fillRect(0, 0, W, HERO_H);
+
+  const verticalScrim = ctx.createLinearGradient(0, 0, 0, HERO_H);
+  verticalScrim.addColorStop(0, 'rgba(17, 17, 17, 0)');
+  verticalScrim.addColorStop(0.52, 'rgba(17, 17, 17, 0)');
+  verticalScrim.addColorStop(1, 'rgba(17, 17, 17, 0.78)');
+  ctx.fillStyle = verticalScrim;
+  ctx.fillRect(0, 0, W, HERO_H);
+
+  // Four architectural rules across the hero
+  ctx.strokeStyle = COLORS.rule;
+  ctx.lineWidth = 1;
+  for (const x of [W * 0.25, W * 0.5, W * 0.75]) {
+    ctx.beginPath();
+    ctx.moveTo(x, 0);
+    ctx.lineTo(x, HERO_H);
+    ctx.stroke();
+  }
+
+  // -----------------------------------------------
+  // Header
+  // -----------------------------------------------
+
+  ctx.fillStyle = COLORS.red;
+  ctx.fillRect(64, 37, 9, 9);
+
+  drawText(
+    'HANDWERK',
+    83.4,
+    48,
+    17.6,
+    800,
+    COLORS.white,
+    0.264,
+    'display'
+  );
+
+  const navItems = [
+    ['SERVICES', 867.5],
+    ['ABOUT', 974.5],
+    ['WORK', 1060.8],
+    ['PROCESS', 1140.4],
+    ['FAQ', 1243.8]
+  ];
+
+  for (const [label, x] of navItems) {
+    drawText(
+      label,
+      x,
+      44.6,
+      12.48,
+      580,
+      'rgba(255, 255, 255, 0.82)',
+      1.3728
+    );
+  }
+
+  // Header CTA
+  ctx.save();
+  ctx.fillStyle = COLORS.red;
+  ctx.fillRect(1333.1, 19.5, 202.9, 44);
+  ctx.restore();
+
+  drawText(
+    'START A PROJECT',
+    1352.3,
+    45.2,
+    12.48,
+    650,
+    COLORS.white,
+    1.3728
+  );
+
+  drawArrow(1512.2, 41.5, 14, COLORS.white, 1.4);
+
+  // -----------------------------------------------
+  // Hero top row
+  // -----------------------------------------------
+
+  ctx.fillStyle = COLORS.red;
+  ctx.fillRect(64, 139, 7, 7);
+
+  drawText(
+    'A HANDS-ON STUDIO FOR HOME',
+    83.2,
+    138,
+    12.48,
+    550,
+    COLORS.paper70,
+    1.7472
+  );
+
+  drawText(
+    'IMPROVEMENT',
+    83.2,
+    156,
+    12.48,
+    550,
+    COLORS.paper70,
+    1.7472
+  );
+
+  drawText(
+    'LONDON / GREATER LONDON',
+    1536,
+    138,
+    12.48,
+    550,
+    COLORS.paper70,
+    1.7472,
+    'body',
+    'right'
+  );
+
+  // -----------------------------------------------
+  // Hero headline — live layout, type size and tracking
+  // -----------------------------------------------
+
+  const titleLines = [
+    { text: 'BUILT RIGHT.', color: COLORS.white, top: 342 },
+    { text: 'FINISHED', color: COLORS.white, top: 463 },
+    { text: 'PRECISELY.', color: COLORS.red, top: 585 }
+  ];
+
+  for (const line of titleLines) {
+    const metrics = measureText(line.text, 147.2, 800, 'display', -8.096);
+    const baseline = line.top + metrics.actualBoundingBoxAscent;
+
+    drawText(
+      line.text,
+      64,
+      baseline,
+      147.2,
+      800,
+      line.color,
+      -8.096,
+      'display'
+    );
+  }
+
+  // -----------------------------------------------
+  // Hero aside
+  // -----------------------------------------------
+
+  ctx.strokeStyle = COLORS.paper42;
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(1066.7, 520.8);
+  ctx.lineTo(1536, 520.8);
+  ctx.stroke();
+
+  const ledeLines = [
+    'Repairs, renovation and interiors — handled',
+    'with care, planned properly and finished to a',
+    'standard you can live with.'
+  ];
+
+  ledeLines.forEach((line, index) => {
+    drawText(
+      line,
+      1066.7,
+      563.6 + index * 26.04,
+      16.8,
+      420,
+      COLORS.paper80
+    );
+  });
+
+  drawButton(
+    1066.7, 646.3, 214.8, 50,
+    'Start a project', true
+  );
+
+  drawButton(
+    1292.7, 646.3, 166.7, 50,
+    'View our work', false
+  );
+
+  // -----------------------------------------------
+  // Hero footer
+  // -----------------------------------------------
+
+  // Scroll cue — captured at the red, full-height phase of the live animation
+  ctx.fillStyle = COLORS.red;
+  ctx.fillRect(64, 749.2, 1, 38);
+
+  drawText(
+    'SCROLL TO EXPLORE',
+    78,
+    772,
+    12.48,
+    420,
+    COLORS.paper55,
+    1.6224
+  );
+
+  drawText(
+    'REPAIRS / RENOVATION / INTERIORS',
+    1536,
+    762,
+    12.48,
+    420,
+    COLORS.paper55,
+    1.6224,
+    'body',
+    'right'
+  );
+
+  drawText(
+    'LONDON, UK',
+    1536,
+    783,
+    12.48,
+    420,
+    COLORS.paper55,
+    1.6224,
+    'body',
+    'right'
+  );
+
+  // -----------------------------------------------
+  // Trust strip — the start of the section below the fold
+  // -----------------------------------------------
+
+  ctx.fillStyle = COLORS.red;
+  ctx.fillRect(0, HERO_H, W, 3);
+
+  ctx.fillStyle = COLORS.black;
+  ctx.fillRect(0, HERO_H + 3, W, H - HERO_H - 3);
+
+  ctx.strokeStyle = COLORS.lightLine;
+  for (const x of [432, 800, 1168]) {
+    ctx.beginPath();
+    ctx.moveTo(x, HERO_H + 3);
+    ctx.lineTo(x, H);
+    ctx.stroke();
+  }
+
+  const trustItems = [
+    { num: '01', label: 'REPAIRS', x: 64 },
+    { num: '02', label: 'RENOVATION', x: 465 },
+    { num: '03', label: 'INSTALLATIONS', x: 833 },
+    { num: '04', label: 'MAINTENANCE', x: 1201 }
+  ];
+
+  for (const item of trustItems) {
+    drawText(
+      item.num,
+      item.x,
+      890.5,
+      20,
+      700,
+      COLORS.red,
+      2.4
+    );
+
+    drawText(
+      item.label,
+      item.x,
+      931,
+      28,
+      720,
+      COLORS.white,
+      -0.7,
+      'display'
+    );
+  }
+
+  ctx.restore();
+}
+
+// ----------------------------------------------------
+// CREATE THE PHYSICAL WEBSITE BOARD
+// ----------------------------------------------------
+
+const BOARD_W = 16;
+const BOARD_H = 9.4;
+
+const boardGroup = new THREE.Group();
+scene.add(boardGroup);
+
+const websiteTexture = new THREE.CanvasTexture(canvas);
+websiteTexture.colorSpace = THREE.SRGBColorSpace;
+websiteTexture.anisotropy = Math.min(
+  renderer.capabilities.getMaxAnisotropy(),
+  8
+);
+
+const boardMaterial = new THREE.MeshBasicMaterial({
+  map: websiteTexture,
+  color: '#ffffff'
+});
+
+const board = new THREE.Mesh(
+  new THREE.PlaneGeometry(BOARD_W, BOARD_H),
+  boardMaterial
+);
+
+board.position.z = 0.12;
+boardGroup.add(board);
+
+// Dark Swiss frame around the page.
+const backing = new THREE.Mesh(
+  new THREE.BoxGeometry(
+    BOARD_W + 0.12,
+    BOARD_H + 0.12,
+    0.18
+  ),
+  new THREE.MeshStandardMaterial({
+    color: '#111111',
+    roughness: 0.82,
+    metalness: 0
+  })
+);
+
+backing.position.z = 0;
+boardGroup.add(backing);
+
+// Soft shadow underneath the board.
+const shadow = new THREE.Mesh(
+  new THREE.PlaneGeometry(BOARD_W + 1.5, BOARD_H + 1.5),
+  new THREE.MeshBasicMaterial({
+    color: '#111111',
+    transparent: true,
+    opacity: 0.12,
+    depthWrite: false
+  })
+);
+
+shadow.position.z = -0.13;
+boardGroup.add(shadow);
+
+// ----------------------------------------------------
+// CAMERA AND CONTROLS
+// ----------------------------------------------------
+
+const controls = new OrbitControls(
+  camera,
+  renderer.domElement
+);
+
+controls.enabled = false;
+controls.enableDamping = true;
+controls.dampingFactor = 0.055;
+controls.enablePan = false;
+controls.minDistance = 5;
+controls.maxDistance = 35;
+
+function getFinalDistance() {
+  const aspect = window.innerWidth / window.innerHeight;
+  const vFov = THREE.MathUtils.degToRad(camera.fov);
+  const hFov = 2 * Math.atan(
+    Math.tan(vFov / 2) * aspect
+  );
+
+  const vertical = (BOARD_H * 0.56) / Math.tan(vFov / 2);
+  const horizontal = (BOARD_W * 0.56) / Math.tan(hFov / 2);
+
+  return Math.max(vertical, horizontal) + 0.8;
+}
+
+// ----------------------------------------------------
+// CAMERA CHOREOGRAPHY
+// ----------------------------------------------------
+
+let finalDistance = getFinalDistance();
+
+const keyframes = [
+  {
+    time: 0,
+    label: '01 / HEADLINE',
+    position: [-5.4, 1.0, 3.5],
+    target: [-3.4, -0.3, 0]
+  },
+  {
+    time: 5,
+    label: '02 / TYPOGRAPHY',
+    position: [-4.6, -0.7, 2.9],
+    target: [-3.2, -1.9, 0]
+  },
+  {
+    time: 11,
+    label: '03 / DETAIL',
+    position: [4.4, 0.2, 3.8],
+    target: [4.9, -0.7, 0]
+  },
+  {
+    time: 17,
+    label: '04 / WIDE REVEAL',
+    position: [2.2, 5.5, 9.5],
+    target: [0, 0, 0]
+  },
+  {
+    time: 22,
+    label: '05 / HOMEPAGE',
+    position: [0, 0, finalDistance],
+    target: [0, 0, 0]
+  },
+  {
+    time: 30,
+    label: '05 / HOMEPAGE',
+    position: [0, 0, finalDistance],
+    target: [0, 0, 0]
+  }
+];
+
+function smoothStep(t) {
+  return t * t * (3 - 2 * t);
+}
+
+function getCameraState(time) {
+  let index = 0;
+
+  while (
+    index < keyframes.length - 2 &&
+    time > keyframes[index + 1].time
+  ) {
+    index++;
+  }
+
+  const a = keyframes[index];
+  const b = keyframes[index + 1];
+
+  const raw = THREE.MathUtils.clamp(
+    (time - a.time) / (b.time - a.time),
+    0,
+    1
+  );
+
+  const t = smoothStep(raw);
+
+  const position = new THREE.Vector3().fromArray(a.position);
+  const target = new THREE.Vector3().fromArray(a.target);
+
+  position.lerp(
+    new THREE.Vector3().fromArray(b.position),
+    t
+  );
+
+  target.lerp(
+    new THREE.Vector3().fromArray(b.target),
+    t
+  );
+
+  return {
+    position,
+    target,
+    label: a.label
+  };
+}
+
+function updateCamera(time) {
+  const state = getCameraState(time);
+
+  camera.position.copy(state.position);
+  camera.lookAt(state.target);
+
+  return state.label;
+}
+
+// ----------------------------------------------------
+// PLAYBACK STATE
+// ----------------------------------------------------
+
+let timelineTime = reducedMotion ? 30 : 0;
+let isPlaying = !reducedMotion;
+let isOrbitMode = false;
+
+function updatePlayUI() {
+  playIcon.textContent = isPlaying ? '❚❚' : '▶';
+  playLabel.textContent = isPlaying ? 'Pause' : 'Play';
+}
+
+function syncTimelineUI(label) {
+  sceneLabel.textContent = label;
+  timelineFill.style.width =
+    `${(timelineTime / TOTAL_DURATION) * 100}%`;
+}
+
+function stopOrbit() {
+  isOrbitMode = false;
+  controls.enabled = false;
+  orbitButton.classList.remove('active');
+}
+
+playButton.addEventListener('click', () => {
+  if (isOrbitMode) stopOrbit();
+
+  if (timelineTime >= TOTAL_DURATION) {
+    timelineTime = 0;
+  }
+
+  isPlaying = !isPlaying;
+  updatePlayUI();
+});
+
+replayButton.addEventListener('click', () => {
+  stopOrbit();
+
+  timelineTime = 0;
+  isPlaying = true;
+
+  updatePlayUI();
+  syncTimelineUI(updateCamera(timelineTime));
+});
+
+orbitButton.addEventListener('click', () => {
+  isOrbitMode = !isOrbitMode;
+
+  controls.enabled = isOrbitMode;
+  orbitButton.classList.toggle('active', isOrbitMode);
+
+  if (isOrbitMode) {
+    isPlaying = false;
+    controls.target.set(0, 0, 0);
+    controls.update();
+  } else {
+    syncTimelineUI(updateCamera(timelineTime));
+  }
+
+  updatePlayUI();
+});
+
+timelineScrub.addEventListener('click', event => {
+  const rect = timelineScrub.getBoundingClientRect();
+
+  const ratio = THREE.MathUtils.clamp(
+    (event.clientX - rect.left) / rect.width,
+    0,
+    1
+  );
+
+  stopOrbit();
+
+  timelineTime = ratio * TOTAL_DURATION;
+  isPlaying = false;
+
+  syncTimelineUI(updateCamera(timelineTime));
+  updatePlayUI();
+});
+
+// ----------------------------------------------------
+// RESIZE
+// ----------------------------------------------------
+
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+
+  renderer.setSize(
+    window.innerWidth,
+    window.innerHeight
+  );
+
+  renderer.setPixelRatio(
+    Math.min(window.devicePixelRatio, isMobile ? 1.25 : 1.6)
+  );
+
+  finalDistance = getFinalDistance();
+
+  keyframes[4].position[2] = finalDistance;
+  keyframes[5].position[2] = finalDistance;
+
+  if (!isOrbitMode) {
+    syncTimelineUI(updateCamera(timelineTime));
+  }
+});
+
+// ----------------------------------------------------
+// ANIMATION LOOP
+// ----------------------------------------------------
+
+let previousTime = 0;
+
+function animate(now) {
+  requestAnimationFrame(animate);
+
+  const dt = Math.min(
+    (now - previousTime) / 1000 || 0,
+    0.05
+  );
+
+  previousTime = now;
+
+  if (isPlaying && !isOrbitMode) {
+    timelineTime += dt;
+
+    if (timelineTime >= TOTAL_DURATION) {
+      timelineTime = TOTAL_DURATION;
+      isPlaying = false;
+      updatePlayUI();
+    }
+
+    const label = updateCamera(timelineTime);
+    syncTimelineUI(label);
+  }
+
+  if (isOrbitMode) {
+    controls.update();
+  }
+
+  renderer.render(scene, camera);
+}
+
+// ----------------------------------------------------
+// INITIALIZATION
+// ----------------------------------------------------
+
+async function boot() {
+  try {
+    try {
+      await Promise.all([
+        document.fonts.load('800 147px "Inter Tight Variable"'),
+        document.fonts.load('720 28px "Inter Tight Variable"'),
+        document.fonts.load('580 12.48px "Inter Variable"'),
+        document.fonts.load('650 12.48px "Inter Variable"'),
+        document.fonts.load('550 12.48px "Inter Variable"'),
+        document.fonts.load('420 16.8px "Inter Variable"'),
+        document.fonts.load('700 20px "Inter Variable"')
+      ]);
+    } catch {
+      // Fall back to the local sans stack if the webfonts are unavailable.
+    }
+
+    await document.fonts.ready;
+
+    loaderFill.style.width = '28%';
+
+    const hero = await loadTexture(ASSETS.hero);
+
+    loaderFill.style.width = '78%';
+
+    drawWebsite({ hero });
+
+    websiteTexture.needsUpdate = true;
+
+    loaderFill.style.width = '100%';
+
+    syncTimelineUI(updateCamera(timelineTime));
+    updatePlayUI();
+
+    requestAnimationFrame(animate);
+
+    setTimeout(() => {
+      loader.classList.add('hidden');
+    }, 300);
+
+  } catch (error) {
+    console.error('Handwerk scene initialization failed:', error);
+    loader.classList.add('hidden');
+  }
+}
+
+boot();
+  </script>
+</body>
+</html>
