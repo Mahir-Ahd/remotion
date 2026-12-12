@@ -51,7 +51,7 @@ export const Services: FC = () => {
     easing: EASE.out,
   });
 
-  const copy = interpolate(frame, [26, 44], [0, 1], {
+  const copy = interpolate(frame, [22, 40], [0, 1], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
     easing: EASE.out,
@@ -63,7 +63,7 @@ export const Services: FC = () => {
     easing: EASE.out,
   });
 
-  const exit = interpolate(frame, [150, 174], [0, 1], {
+  const exit = interpolate(frame, [161, 174], [0, 1], {
     extrapolateLeft: "clamp",
     extrapolateRight: "clamp",
     easing: Easing.in(Easing.cubic),
@@ -252,7 +252,7 @@ export const Services: FC = () => {
             }}
           >
             {SERVICES.map((service, index) => {
-              const start = 24 + index * 7;
+              const start = 18 + index * 6;
               const enter = interpolate(frame, [start, start + 30], [0, 1], {
                 extrapolateLeft: "clamp",
                 extrapolateRight: "clamp",

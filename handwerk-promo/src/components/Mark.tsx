@@ -4,10 +4,16 @@ import { COLORS, FONTS } from "../theme";
 type Props = {
   size?: number;
   color?: string;
+  accent?: string;
   style?: CSSProperties;
 };
 
-export const Mark: FC<Props> = ({ size = 18, color = COLORS.white, style }) => {
+export const Mark: FC<Props> = ({
+  size = 18,
+  color = COLORS.white,
+  accent = COLORS.red,
+  style,
+}) => {
   const square = Math.round(size * 0.58);
 
   return (
@@ -31,7 +37,7 @@ export const Mark: FC<Props> = ({ size = 18, color = COLORS.white, style }) => {
         style={{
           width: square,
           height: square,
-          backgroundColor: COLORS.red,
+          backgroundColor: accent,
           flex: "none",
         }}
       />

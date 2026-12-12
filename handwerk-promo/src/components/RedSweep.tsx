@@ -82,7 +82,7 @@ export const RedSweep: FC<Props> = ({ at, direction = "up" }) => {
           justifyContent: "space-between",
         }}
       >
-        <Mark size={19} />
+        <Mark size={19} accent={COLORS.white} />
         <div
           style={{
             fontFamily: FONTS.body,
