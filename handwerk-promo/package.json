@@ -27,6 +27,9 @@
   "scripts": {
     "dev": "remotion studio",
     "build": "remotion bundle",
+    "audio": "node scripts/make-audio.mjs",
+    "render": "remotion render src/index.ts HandwerkPromo out/handwerk-promo.mp4",
+    "preview": "remotion render src/index.ts HandwerkPromo out/preview.mp4 --scale=0.5 --crf=22",
     "upgrade": "remotion upgrade",
     "lint": "eslint src && tsc"
   },

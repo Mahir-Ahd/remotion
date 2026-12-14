@@ -1,6 +1,6 @@
-import { Audio } from "@remotion/media";
 import type { FC } from "react";
-import { AbsoluteFill, Sequence, staticFile } from "remotion";
+import { AbsoluteFill, Easing, interpolate, Sequence, useCurrentFrame } from "remotion";
+import { Soundscape } from "./audio/Soundscape";
 import { Grain } from "./components/Grain";
 import { RedSweep } from "./components/RedSweep";
 import { Vignette } from "./components/Vignette";
@@ -12,6 +12,30 @@ import { Services } from "./scenes/Services";
 import { Work } from "./scenes/Work";
 import { COLORS, FONTS } from "./theme";
 
+/**
+ * A quiet fade to black over the last 0.6 seconds gives the final CTA and
+ * the audio tail a clean, cinematic landing without touching the layout.
+ */
+const FinalFade: FC = () => {
+  const frame = useCurrentFrame();
+  const opacity = interpolate(frame, [882, 900], [0, 1], {
+    extrapolateLeft: "clamp",
+    extrapolateRight: "clamp",
+    easing: Easing.inOut(Easing.sin),
+  });
+
+  return (
+    <AbsoluteFill
+      style={{
+        zIndex: 80,
+        pointerEvents: "none",
+        backgroundColor: COLORS.black,
+        opacity,
+      }}
+    />
+  );
+};
+
 export const HandwerkPromo: FC = () => {
   return (
     <AbsoluteFill
@@ -22,9 +46,9 @@ export const HandwerkPromo: FC = () => {
         overflow: "hidden",
       }}
     >
-      <Audio src={staticFile("audio/score.wav")} volume={0.9} />
+      <Soundscape />
 
-      <Sequence from={0} durationInFrames={84}>
+      <Sequence durationInFrames={84}>
         <Intro />
       </Sequence>
 
@@ -56,6 +80,7 @@ export const HandwerkPromo: FC = () => {
 
       <Vignette />
       <Grain />
+      <FinalFade />
     </AbsoluteFill>
   );
 };

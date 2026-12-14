@@ -1,54 +1,38 @@
-# Remotion video
+# Handwerk — 30s brand promo
 
-<p align="center">
-  <a href="https://github.com/remotion-dev/logo">
-    <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="https://github.com/remotion-dev/logo/raw/main/animated-logo-banner-dark.apng">
-      <img alt="Animated Remotion Logo" src="https://github.com/remotion-dev/logo/raw/main/animated-logo-banner-light.gif">
-    </picture>
-  </a>
-</p>
-
-Welcome to your Remotion project!
+A 1920×1080, 30 fps Remotion film for Handwerk. The edit is cut into six
+scenes at fixed composition frames; every visual transition and sound cue
+uses the same timeline constants.
 
 ## Commands
 
-**Install Dependencies**
-
 ```console
-npm i --loglevel=error
+npm install
+npm run dev       # Remotion Studio
+npm run audio     # regenerate the original score and sound-design WAVs
+npm run preview   # half-resolution review render
+npm run render    # final 1920×1080 render
+npm run lint      # eslint + TypeScript
 ```
 
-**Start Preview**
+The generated film is written to `out/handwerk-promo.mp4`.
 
-```console
-npm run dev
-```
+## Audio
 
-**Render video**
+All audio is synthesised from first principles by the scripts in
+`scripts/audio`; no sample packs, stock music or runtime audio libraries are
+used.
 
-```console
-npx remotion render
-```
+- `public/audio/music.wav` — original 84 BPM cinematic-electronic score in
+  A minor, exactly 30 seconds long.
+- `public/audio/sfx/` — original impacts, transitions, ticks, risers and
+  workshop texture.
+- `scripts/make-audio.mjs` — rebuilds the complete audio package.
+  Regenerate it after changing any file in `scripts/audio`.
+- `src/audio/cues.ts` — the single source of truth for scene frames and every
+  frame-synced sound cue.
+- `src/audio/Soundscape.tsx` — places the score and cue sequences on the
+  Remotion timeline with numeric volume envelopes.
 
-**Upgrade Remotion**
-
-```console
-npx remotion upgrade
-```
-
-## Docs
-
-Get started with Remotion by reading the [fundamentals page](https://www.remotion.dev/docs/the-fundamentals).
-
-## Help
-
-We provide help on our [Discord server](https://discord.gg/6VzzNDwUwV).
-
-## Issues
-
-Found an issue with Remotion? [File an issue here](https://github.com/remotion-dev/remotion/issues/new).
-
-## License
-
-Note that for some entities a company license is needed. [Read the terms here](https://github.com/remotion-dev/remotion/blob/main/LICENSE.md).
+The old `public/audio/score.wav` is retained for reference but is not used by
+the composition.
