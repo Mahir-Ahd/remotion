@@ -1,70 +1,97 @@
-🎬 Remotion Studio
-​Welcome to my Remotion Studio project! This repository contains programmatic video compositions built with Remotion, allowing videos to be created, previewed, and rendered using React, TypeScript, and modern web technologies.
-​✨ Features
-• ​Programmatic Video Creation: Build dynamic, data-driven videos using standard React components.
-• ​Live Preview: Real-time timeline scrubbing, frame-by-frame inspection, and live hot-reloading inside the Remotion Studio UI.
-• ​Modular Compositions: Reusable scenes, transitions, and custom animations.
-• ​Automated Rendering: Render high-quality MP4, WebM, or GIF outputs directly from the command line or via CI/CD pipelines.
-​🛠️ Prerequisites
-​Before getting started, ensure you have the following installed on your machine:
-• ​Node.js (v18.0.0 or higher recommended)
-• ​npm, yarn, or pnpm
-• ​FFmpeg (Remotion typically manages this automatically, though a local installation is helpful for advanced audio/video processing)
-​🚀 Getting Started
+# Remotion Promo Studio
 
-Clone the repository:
-git clone https://github.com/your-username/your-remotion-studio.git
-cd your-remotion-studio
+A collection of programmatic promo films built with [Remotion](https://www.remotion.dev/), React and TypeScript. Each film lives in its own self-contained project with a custom timeline, visual system, assets and generated score.
 
-Install dependencies:
+## Projects
+
+### Handwerk
+
+`handwerk-promo/`
+
+A 30-second cinematic brand promo for Handwerk. Swiss red, near-black and white, with extruded 3D typography, red slab wipes, workshop texture and a frame-synced electronic score.
+
+- Composition: `HandwerkPromo`
+- Format: 1920×1080, 30 fps, 30 seconds
+- Output: `handwerk-promo/out/handwerk-promo.mp4`
+
+### Hemma Handcraft
+
+`hemma-promo/`
+
+A 30-second editorial “quiet craft” film for [hemmahandcraft.com](https://handyman2.pages.dev/). Cream, forest green and terracotta, Lora display type and Manrope microtype, with the brand’s arch monogram used as the framing device and scene transition.
+
+- Composition: `HemmaPromo`
+- Format: 1920×1080, 30 fps, 30 seconds
+- Output: `hemma-promo/out/hemma-promo.mp4`
+
+### Next promo
+
+`new-promo/` is a reserved workspace for the next film.
+
+## Quick start
+
+Each project has its own dependencies. Install and start the one you want to work on:
+
+```bash
+cd handwerk-promo
 npm install
+npm run dev -- --port 3000
+```
 
-# or
+```bash
+cd hemma-promo
+npm install
+npm run dev -- --port 3001
+```
 
-yarn install
+Remotion Studio opens at the printed URL, normally `http://localhost:3000`.
 
-# or
+## Rendering
 
-pnpm install
+Handwerk:
 
-Launch the Remotion Studio:
-Start the local development server to open the visual studio interface in your browser:
-npm start
+```bash
+cd handwerk-promo
+npm run render
+```
 
-#
+Hemma:
 
-npx remotion studio
+```bash
+cd hemma-promo
+npx remotion render HemmaPromo out/hemma-promo.mp4 --concurrency=4
+```
 
-📁 Project Structure
+Rendered files are written to each project’s `out/` directory. Those files are intentionally ignored by Git; re-render them with the commands above.
 
-├── public/ # Static assets (fonts, images, audio files, video clips)
-├── src/
-│ ├── compositions/ # Individual video compositions and scenes
-│ ├── components/ # Reusable UI and animation components
-│ ├── Root.tsx # Entry point registering all <Composition /> components
-│ └── index.ts # Remotion root registration
-├── remotion.config.ts # Remotion configuration (codec, concurrency, webpack overrides)
-├── package.json # Project scripts and dependencies
-└── tsconfig.json # TypeScript configuration
+## Audio
 
-🎥 Rendering Videos
-​To render a specific composition to a video file, use the remotion render command:
+Both scores are synthesised from scratch — no stock music or sample packs:
 
-npx remotion render src/index.ts <CompositionId> out/video.mp4
+- `handwerk-promo/scripts/make-audio.mjs` builds the complete Handwerk score and sound design. Regenerate with `npm run audio`.
+- `hemma-promo/scripts/make-audio.mjs` builds the warm felt-piano, pad and bass score. Regenerate with `node scripts/make-audio.mjs`.
 
-Common Render Flags
-• ​--props='./props.json' — Pass custom JSON input props to your composition.
-• ​--codec=h264 — Specify the output codec (h264, h265, vp8, vp9, prores).
-• ​--crf=18 — Adjust video quality (lower values mean higher quality).
-• ​--frames=0-150 — Render a specific range of frames.
-​📜 Available Scripts
-• ​npm start — Opens the Remotion Studio in your default browser.
-• ​npm run build — Bundles the project for production or Lambda rendering.
-• ​npm run upgrade — Upgrades all Remotion packages to the latest matching version (npx remotion upgrade).
-​📚 Resources & Documentation
-• ​Remotion Documentation
-• ​Remotion API Reference
-• ​Remotion Discord Community
-​📄 License
-​This project is licensed under the MIT License. Note that commercial usage of Remotion may require a Remotion Company License depending on your team size.
-Alright right
+Scene cuts and sound cues share timeline constants in each project’s source, so audio stays aligned with the edit.
+
+## Repository layout
+
+```text
+.
+├── handwerk-promo/   # Handwerk promo project
+├── hemma-promo/      # Hemma Handcraft promo project
+├── new-promo/        # Reserved for the next promo
+├── index.html        # Handwerk landing page
+└── readme.md
+```
+
+## Requirements
+
+- Node.js `^20.19.0`, `^22.13.0`, or `>=24`
+- npm
+- Remotion downloads and manages its own FFmpeg build for rendering
+
+## Notes
+
+- All depth and camera movement are built with CSS/DOM transforms rather than WebGL, which keeps headless rendering reliable.
+- Hemma’s photography and copy come from its demo site; sample project stories are labelled as samples in the film.
+- Run `npx tsc --noEmit` inside either project to type-check before rendering.
